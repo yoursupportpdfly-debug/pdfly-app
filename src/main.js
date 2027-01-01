@@ -31,6 +31,26 @@ import {
   renderTermsPage,
   renderContactPage,
 } from './legal-pages.js';
+import {
+  SITE_ORIGIN,
+  HOME_META,
+  LEGAL_META,
+  SEO_TOOL_PAGES,
+  HOME_TOOL_CARDS,
+  renderToolSeoSection,
+} from './seo-content.js';
+
+const LEGACY_HASH_TO_ROUTE = {
+  merge: 'merge-pdf',
+  split: 'split-pdf',
+  images: 'image-to-pdf',
+  organize: 'organize-pdf',
+  rotate: 'rotate-pdf',
+  'pdf-to-images': 'pdf-to-images',
+  sign: 'sign-pdf',
+  'page-numbers': 'page-numbers',
+  watermark: 'watermark-pdf',
+};
 
 const TOOLS = [
   {
@@ -289,30 +309,75 @@ function showToast(message, actionLabel = null, onAction = null, durationMs = 34
   }, durationMs);
 }
 
-/* ==================== ROUTING (PATH + HASH) ==================== */
+/* ==================== ROUTING (CLEAN SEO PATHS + LEGACY HASHES) ==================== */
+function getActiveToolId(route = state.route) {
+  return SEO_TOOL_PAGES[route]?.toolId || null;
+}
+
+function updatePageMeta(route) {
+  let meta = HOME_META;
+  if (SEO_TOOL_PAGES[route]) meta = SEO_TOOL_PAGES[route];
+  else if (LEGAL_META[route]) meta = LEGAL_META[route];
+
+  document.title = meta.title;
+
+  let descEl = document.querySelector('meta[name="description"]');
+  if (!descEl) {
+    descEl = document.createElement('meta');
+    descEl.setAttribute('name', 'description');
+    document.head.appendChild(descEl);
+  }
+  descEl.setAttribute('content', meta.description);
+
+  const canonicalUrl = meta.path === '/' ? SITE_ORIGIN : `${SITE_ORIGIN}${meta.path}`;
+  let canonEl = document.querySelector('link[rel="canonical"]');
+  if (!canonEl) {
+    canonEl = document.createElement('link');
+    canonEl.setAttribute('rel', 'canonical');
+    document.head.appendChild(canonEl);
+  }
+  canonEl.setAttribute('href', canonicalUrl);
+}
+
 function getRouteFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/privacy') return 'privacy';
-  if (path === '/terms') return 'terms';
-  if (path === '/contact') return 'contact';
+  const slug = path.replace(/^\/+/, '');
+  if (SEO_TOOL_PAGES[slug]) return slug;
+  if (LEGAL_ROUTES.has(slug)) return slug;
+
   const hash = (window.location.hash || '').replace(/^#\/?/, '').trim();
-  if (LEGAL_ROUTES.has(hash)) return hash;
-  if (TOOL_MAP[hash]) return hash;
+  if (LEGAL_ROUTES.has(hash)) {
+    history.replaceState(null, '', `/${hash}`);
+    return hash;
+  }
+  if (SEO_TOOL_PAGES[hash]) {
+    history.replaceState(null, '', `/${hash}`);
+    return hash;
+  }
+  if (LEGACY_HASH_TO_ROUTE[hash]) {
+    const mapped = LEGACY_HASH_TO_ROUTE[hash];
+    history.replaceState(null, '', `/${mapped}`);
+    return mapped;
+  }
   return 'home';
 }
 
 function navigate(route) {
   let target = 'home';
-  if (LEGAL_ROUTES.has(route)) {
-    target = route;
-    history.pushState(null, '', `/${route}`);
-  } else if (TOOL_MAP[route]) {
-    target = route;
-    history.pushState(null, '', `/#${route}`);
+  const normalized = String(route || '').replace(/^\/+/, '');
+  const resolved = LEGACY_HASH_TO_ROUTE[normalized] || normalized;
+
+  if (LEGAL_ROUTES.has(resolved)) {
+    target = resolved;
+    history.pushState(null, '', `/${resolved}`);
+  } else if (SEO_TOOL_PAGES[resolved]) {
+    target = resolved;
+    history.pushState(null, '', `/${resolved}`);
   } else {
     target = 'home';
     history.pushState(null, '', '/');
   }
+
   state.route = target;
   if (target === 'contact') state.emailCopied = false;
   render(true);
@@ -320,14 +385,15 @@ function navigate(route) {
 }
 
 function hasStickyBar() {
-  if (state.route === 'merge') return state.merge.items.length > 0 && !state.merge.result && !state.merge.busy;
-  if (state.route === 'split') return Boolean(state.split.bytes) && !state.split.result && !state.split.busy;
-  if (state.route === 'images') return state.images.items.length > 0 && !state.images.result && !state.images.busy;
-  if (state.route === 'organize') return Boolean(state.organize.bytes) && !state.organize.result && !state.organize.busy;
-  if (state.route === 'pdf-to-images') return Boolean(state.pdfToImages.bytes) && !state.pdfToImages.busy && state.pdfToImages.exported.length === 0;
-  if (state.route === 'sign') return Boolean(state.sign.bytes) && !state.sign.result && !state.sign.busy;
-  if (state.route === 'page-numbers') return Boolean(state.pageNumbers.bytes) && !state.pageNumbers.result && !state.pageNumbers.busy;
-  if (state.route === 'watermark') return Boolean(state.watermark.bytes) && !state.watermark.result && !state.watermark.busy;
+  const toolId = getActiveToolId(state.route);
+  if (toolId === 'merge') return state.merge.items.length > 0 && !state.merge.result && !state.merge.busy;
+  if (toolId === 'split') return Boolean(state.split.bytes) && !state.split.result && !state.split.busy;
+  if (toolId === 'images') return state.images.items.length > 0 && !state.images.result && !state.images.busy;
+  if (toolId === 'organize') return Boolean(state.organize.bytes) && !state.organize.result && !state.organize.busy;
+  if (toolId === 'pdf-to-images') return Boolean(state.pdfToImages.bytes) && !state.pdfToImages.busy && state.pdfToImages.exported.length === 0;
+  if (toolId === 'sign') return Boolean(state.sign.bytes) && !state.sign.result && !state.sign.busy;
+  if (toolId === 'page-numbers') return Boolean(state.pageNumbers.bytes) && !state.pageNumbers.result && !state.pageNumbers.busy;
+  if (toolId === 'watermark') return Boolean(state.watermark.bytes) && !state.watermark.result && !state.watermark.busy;
   return false;
 }
 
@@ -435,16 +501,16 @@ function renderHomeView() {
     </section>
 
     <section class="tool-grid" aria-label="PDF Tools">
-      ${TOOLS.map(
-        (tool) => `
-        <button type="button" class="tool-card" data-tool="${tool.id}" data-action="open-tool" id="tool-card-${tool.id}">
-          <span class="tool-icon-box">${icons[tool.icon]()}</span>
+      ${HOME_TOOL_CARDS.map(
+        (card) => `
+        <a href="${card.path}" class="tool-card" data-tool="${card.toolId}" data-nav="${card.path}" id="tool-card-${card.toolId}">
+          <span class="tool-icon-box">${icons[card.icon]()}</span>
           <span class="tool-card-arrow">${icons.chevronRight()}</span>
           <span class="tool-card-body">
-            <h2 class="tool-card-title">${esc(tool.title)}</h2>
-            <p class="tool-card-desc">${esc(tool.shortDesc)}</p>
+            <h2 class="tool-card-title">${esc(card.navLabel)}</h2>
+            <p class="tool-card-desc">${esc(card.shortDesc)}</p>
           </span>
-        </button>
+        </a>
       `
       ).join('')}
     </section>
@@ -528,6 +594,11 @@ function renderHomeFaqSection() {
 
 function renderToolHeader(toolId) {
   const tool = TOOL_MAP[toolId];
+  const isRotateRoute = state.route === 'rotate-pdf' && toolId === 'organize';
+  const displayTitle = isRotateRoute ? 'Rotate PDF' : tool.title;
+  const displaySubtitle = isRotateRoute
+    ? 'Rotate individual pages 90° or 180°, or turn all pages upright in one tap.'
+    : tool.subtitle;
   return `
     <div class="tool-header">
       <button type="button" class="back-btn" data-action="go-home" aria-label="Back to all tools" id="back-to-home">
@@ -536,8 +607,8 @@ function renderToolHeader(toolId) {
       <div class="tool-title-wrap">
         <span class="tool-title-badge">${icons[tool.icon]()}</span>
         <div>
-          <h1 class="tool-heading">${esc(tool.title)}</h1>
-          <p class="tool-subheading">${esc(tool.subtitle)}</p>
+          <div class="tool-heading">${esc(displayTitle)}</div>
+          <p class="tool-subheading">${esc(displaySubtitle)}</p>
         </div>
       </div>
     </div>
@@ -1611,26 +1682,30 @@ function render(animate = false) {
   const root = document.getElementById('app');
   if (!root) return;
 
-  const isTool = Boolean(TOOL_MAP[state.route]);
-  const themeAttr = isTool ? ` data-theme="${state.route}"` : '';
+  updatePageMeta(state.route);
+
+  const activeToolId = getActiveToolId(state.route);
+  const isTool = Boolean(activeToolId);
+  const themeAttr = isTool ? ` data-theme="${activeToolId}"` : '';
   const stickyClass = hasStickyBar() ? ' has-sticky-bar' : '';
 
   let content = '';
-  if (state.route === 'merge') content = renderMergeView();
-  else if (state.route === 'split') content = renderSplitView();
-  else if (state.route === 'images') content = renderImagesView();
-  else if (state.route === 'organize') content = renderOrganizeView();
-  else if (state.route === 'pdf-to-images') content = renderPdfToImagesView();
-  else if (state.route === 'sign') content = renderSignView();
-  else if (state.route === 'page-numbers') content = renderPageNumbersView();
-  else if (state.route === 'watermark') content = renderWatermarkView();
+  if (activeToolId === 'merge') content = renderMergeView();
+  else if (activeToolId === 'split') content = renderSplitView();
+  else if (activeToolId === 'images') content = renderImagesView();
+  else if (activeToolId === 'organize') content = renderOrganizeView();
+  else if (activeToolId === 'pdf-to-images') content = renderPdfToImagesView();
+  else if (activeToolId === 'sign') content = renderSignView();
+  else if (activeToolId === 'page-numbers') content = renderPageNumbersView();
+  else if (activeToolId === 'watermark') content = renderWatermarkView();
   else if (state.route === 'privacy') content = renderPrivacyPage();
   else if (state.route === 'terms') content = renderTermsPage();
   else if (state.route === 'contact') content = renderContactPage(state.emailCopied);
   else content = renderHomeView();
 
-  // Add balanced AdSense-ready spacing below tool workspaces (not on legal/contact pages)
+  // Balanced AdSense spacing + SEO content + internal tool links below every tool workspace
   const adSpacer = isTool ? renderAdSlotZone() : '';
+  const seoSection = isTool ? renderToolSeoSection(state.route) : '';
 
   root.innerHTML = `
     ${renderHeader()}
@@ -1638,13 +1713,14 @@ function render(animate = false) {
       <div class="container${animate ? ' view-enter' : ''}">
         ${content}
         ${adSpacer}
+        ${seoSection}
       </div>
     </main>
     ${renderFooter()}
   `;
 
   bindDynamicInputs();
-  if (state.route === 'sign' && state.sign.bytes && !state.sign.result && state.sign.mode === 'draw') {
+  if (activeToolId === 'sign' && state.sign.bytes && !state.sign.result && state.sign.mode === 'draw') {
     setupSignatureCanvas();
   }
   renderToast();

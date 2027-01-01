@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pdfly-v3';
+const CACHE_NAME = 'pdfly-v4';
 
 const APP_SHELL = [
   '/',
