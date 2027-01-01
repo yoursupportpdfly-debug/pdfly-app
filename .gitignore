@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env*
+.DS_Store
+*.log
+pdfly-static-build.zip
+
+# Local workspace / environment files
+.android/
+.cache/
+.config/
+.firebaserc
+.gemini/
+.gradle/
+.local/
+.bashrc
+.bash_logout
+.profile

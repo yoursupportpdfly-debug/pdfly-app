@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PDFly">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5A4E"/>
+      <stop offset="55%" stop-color="#E53935"/>
+      <stop offset="100%" stop-color="#C62828"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFF1F0"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD4D0"/>
+      <stop offset="100%" stop-color="#FFAAA4"/>
+    </linearGradient>
+  </defs>
+  <!-- Full-bleed background required for Android maskable icons -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bg)"/>
+  <circle cx="430" cy="84" r="170" fill="#FFFFFF" opacity="0.08"/>
+  <!-- Centered inside 66% safe zone -->
+  <g transform="translate(256, 256) scale(0.72) translate(-256, -256)">
+    <path d="M132 108C132 90.327 146.327 76 164 76H294L380 162V404C380 421.673 365.673 436 348 436H164C146.327 436 132 421.673 132 404V108Z" fill="url(#sheet)"/>
+    <path d="M294 76V138C294 151.255 304.745 162 318 162H380L294 76Z" fill="url(#fold)"/>
+    <path d="M180 282L334 206L268 358L239 299L180 282Z" fill="#E53935"/>
+    <path d="M239 299L334 206L255 316L239 299Z" fill="#B71C1C"/>
+    <rect x="180" y="378" width="68" height="16" rx="8" fill="#E53935" opacity="0.22"/>
+    <rect x="180" y="210" width="84" height="16" rx="8" fill="#E53935" opacity="0.16"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "name": "pdfly",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Fast, Private PDF Tools in Your Pocket — 100% client-side PWA using pdf-lib and PDF.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 8080",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.6",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.3.31"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
